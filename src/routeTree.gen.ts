@@ -19,7 +19,7 @@ import { Route as AuthenticatedLessonsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated.home'
 import { Route as AuthenticatedCertificateRouteImport } from './routes/_authenticated.certificate'
 import { Route as AuthenticatedQuizIdRouteImport } from './routes/_authenticated.quiz.$id'
-import { Route as AuthenticatedLessonsIdRouteImport } from './routes/_authenticated.lessons.$id'
+import { Route as AuthenticatedLessonsIdRouteImport } from './routes/_authenticated.lessons_.$id'
 
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
@@ -72,9 +72,9 @@ const AuthenticatedQuizIdRoute = AuthenticatedQuizIdRouteImport.update({
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedLessonsIdRoute = AuthenticatedLessonsIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AuthenticatedLessonsRoute,
+  id: '/lessons_/$id',
+  path: '/lessons/$id',
+  getParentRoute: () => AuthenticatedRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -83,7 +83,7 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/certificate': typeof AuthenticatedCertificateRoute
   '/home': typeof AuthenticatedHomeRoute
-  '/lessons': typeof AuthenticatedLessonsRouteWithChildren
+  '/lessons': typeof AuthenticatedLessonsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/progress': typeof AuthenticatedProgressRoute
   '/lessons/$id': typeof AuthenticatedLessonsIdRoute
@@ -95,7 +95,7 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/certificate': typeof AuthenticatedCertificateRoute
   '/home': typeof AuthenticatedHomeRoute
-  '/lessons': typeof AuthenticatedLessonsRouteWithChildren
+  '/lessons': typeof AuthenticatedLessonsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/progress': typeof AuthenticatedProgressRoute
   '/lessons/$id': typeof AuthenticatedLessonsIdRoute
@@ -109,10 +109,10 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/_authenticated/certificate': typeof AuthenticatedCertificateRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
-  '/_authenticated/lessons': typeof AuthenticatedLessonsRouteWithChildren
+  '/_authenticated/lessons': typeof AuthenticatedLessonsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/progress': typeof AuthenticatedProgressRoute
-  '/_authenticated/lessons/$id': typeof AuthenticatedLessonsIdRoute
+  '/_authenticated/lessons_/$id': typeof AuthenticatedLessonsIdRoute
   '/_authenticated/quiz/$id': typeof AuthenticatedQuizIdRoute
 }
 export interface FileRouteTypes {
@@ -151,7 +151,7 @@ export interface FileRouteTypes {
     | '/_authenticated/lessons'
     | '/_authenticated/profile'
     | '/_authenticated/progress'
-    | '/_authenticated/lessons/$id'
+    | '/_authenticated/lessons_/$id'
     | '/_authenticated/quiz/$id'
   fileRoutesById: FileRoutesById
 }
@@ -234,42 +234,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedQuizIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/lessons/$id': {
-      id: '/_authenticated/lessons/$id'
-      path: '/$id'
+    '/_authenticated/lessons_/$id': {
+      id: '/_authenticated/lessons_/$id'
+      path: '/lessons/$id'
       fullPath: '/lessons/$id'
       preLoaderRoute: typeof AuthenticatedLessonsIdRouteImport
-      parentRoute: typeof AuthenticatedLessonsRoute
+      parentRoute: typeof AuthenticatedRoute
     }
   }
 }
 
-interface AuthenticatedLessonsRouteChildren {
-  AuthenticatedLessonsIdRoute: typeof AuthenticatedLessonsIdRoute
-}
-
-const AuthenticatedLessonsRouteChildren: AuthenticatedLessonsRouteChildren = {
-  AuthenticatedLessonsIdRoute: AuthenticatedLessonsIdRoute,
-}
-
-const AuthenticatedLessonsRouteWithChildren =
-  AuthenticatedLessonsRoute._addFileChildren(AuthenticatedLessonsRouteChildren)
-
 interface AuthenticatedRouteChildren {
   AuthenticatedCertificateRoute: typeof AuthenticatedCertificateRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
-  AuthenticatedLessonsRoute: typeof AuthenticatedLessonsRouteWithChildren
+  AuthenticatedLessonsRoute: typeof AuthenticatedLessonsRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedProgressRoute: typeof AuthenticatedProgressRoute
+  AuthenticatedLessonsIdRoute: typeof AuthenticatedLessonsIdRoute
   AuthenticatedQuizIdRoute: typeof AuthenticatedQuizIdRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCertificateRoute: AuthenticatedCertificateRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
-  AuthenticatedLessonsRoute: AuthenticatedLessonsRouteWithChildren,
+  AuthenticatedLessonsRoute: AuthenticatedLessonsRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedProgressRoute: AuthenticatedProgressRoute,
+  AuthenticatedLessonsIdRoute: AuthenticatedLessonsIdRoute,
   AuthenticatedQuizIdRoute: AuthenticatedQuizIdRoute,
 }
 
@@ -286,3 +277,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
