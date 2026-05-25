@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { Award, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LESSONS } from "@/lib/lessons";
@@ -14,6 +14,7 @@ export const Route = createFileRoute("/_authenticated/certificate")({
 function CertificatePage() {
   const { user } = useAuth();
   const progress = useMemo(() => (user ? getProgress(user.email) : {}), [user]);
+  const certRef = useRef<HTMLDivElement>(null);
   const completed = LESSONS.filter((l) => progress[l.id]?.completed);
   const allDone = completed.length === LESSONS.length;
   const avg = completed.length
@@ -40,11 +41,38 @@ function CertificatePage() {
 
   const today = new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
 
+  // Capture the certificate DOM node and export as a downloadable PDF.
+  const handleDownloadPdf = async () => {
+    if (!certRef.current) return;
+    const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
+      import("html2canvas"),
+      import("jspdf"),
+    ]);
+    const canvas = await html2canvas(certRef.current, {
+      scale: 2,
+      backgroundColor: "#ffffff",
+      useCORS: true,
+    });
+    const imgData = canvas.toDataURL("image/png");
+    const pdf = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = 32;
+    const maxW = pageWidth - margin * 2;
+    const maxH = pageHeight - margin * 2;
+    const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
+    const w = canvas.width * ratio;
+    const h = canvas.height * ratio;
+    pdf.addImage(imgData, "PNG", (pageWidth - w) / 2, (pageHeight - h) / 2, w, h);
+    pdf.save(`AI-Learning-Hub-Certificate-${user?.name ?? "student"}.pdf`);
+  };
+
   return (
     <div className="px-5 pt-10">
       <h1 className="text-center text-xl font-bold">🎓 Your Certificate</h1>
 
       <div
+        ref={certRef}
         className="relative mt-5 overflow-hidden rounded-3xl border-4 border-double border-primary/30 bg-card p-6 text-center"
         style={{ boxShadow: "var(--shadow-soft)" }}
       >
@@ -78,6 +106,13 @@ function CertificatePage() {
 
       <Button onClick={() => window.print()} className="mt-6 h-12 w-full rounded-xl">
         Print / Save certificate
+      </Button>
+      <Button
+        onClick={handleDownloadPdf}
+        variant="outline"
+        className="mt-3 h-12 w-full rounded-xl"
+      >
+        Download as PDF
       </Button>
       <Link to="/home" className="mt-3 block text-center text-sm text-muted-foreground">
         Back to home
