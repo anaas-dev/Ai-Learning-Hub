@@ -7,7 +7,7 @@ import { getLesson, getLessonIndex, LESSONS } from "@/lib/lessons";
 import { useAuth } from "@/lib/auth";
 import { getProgress } from "@/lib/storage";
 
-export const Route = createFileRoute("/_authenticated/lessons/$id")({
+export const Route = createFileRoute("/_authenticated/lessons_/$id")({
   head: ({ params }) => {
     const lesson = getLesson(params.id);
     return {
